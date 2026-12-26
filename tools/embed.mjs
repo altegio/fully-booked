@@ -14,6 +14,7 @@ const block=`<style>
 #fbk{position:relative;width:100%;height:640px;height:calc(100svh - var(--fbk-top,80px));min-height:480px;background:#3a2bff;overflow:hidden}
 #fbk iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 #fbk p{position:absolute;inset:auto 24px 50%;margin:0;color:#fff;text-align:center;font:700 18px/1.4 sans-serif}
+html.fbk-on header .elementor-element-66b61223{display:none!important}
 </style>
 <div id="fbk" data-no-translation><p>Fully Booked is loading</p></div>
 <script data-cfasync="false" data-no-defer data-no-optimize>
@@ -25,7 +26,15 @@ const block=`<style>
 ${files.map(f=>`    '${f}':'${sri(f)}'`).join(',\n')}};
   const box=document.getElementById('fbk');
   const fit=()=>box.style.setProperty('--fbk-top',Math.max(0,Math.min(200,Math.round(box.getBoundingClientRect().top+scrollY)))+'px');
-  fit();addEventListener('load',fit);addEventListener('resize',fit);
+  /* the site's floating buttons step aside while the game fills the screen and come back below it */
+  let on=false;
+  const aside=()=>{
+    document.documentElement.classList.toggle('fbk-on',on);
+    const gear=document.getElementById('wpconsent-container')?.shadowRoot?.getElementById('wpconsent-consent-floating');
+    if(gear)gear.style.visibility=on?'hidden':'';
+  };
+  new IntersectionObserver(e=>{on=e[e.length-1].intersectionRatio>.4;aside()},{threshold:[0,.4,.41]}).observe(box);
+  fit();addEventListener('resize',fit);addEventListener('load',()=>{fit();aside();setTimeout(aside,2000)});
   fetch(base+'index.html',{integrity:sri['index.html'],credentials:'omit'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(page=>{
     const csp="default-src 'none'; script-src "+base+"; style-src 'unsafe-inline'; font-src "+base+"; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'";
     const f=document.createElement('iframe');
