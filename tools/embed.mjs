@@ -1,0 +1,43 @@
+// Prints the block that puts the game on a web page: node tools/embed.mjs [commit]
+// The page loads the files from this repository through jsDelivr. The version is pinned by commit and every file by hash,
+// so a change here never changes the page by itself. The game runs in a sandboxed frame without allow-same-origin.
+import {readFileSync as rd,writeFileSync as wr,mkdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const at=f=>new URL('../'+f,import.meta.url),git=(...a)=>execFileSync('git',a,{cwd:at('.')});
+const rev=git('rev-parse',process.argv[2]||'HEAD').toString().trim();
+// hashes come from the committed files, not from the working folder
+const sri=f=>'sha384-'+createHash('sha384').update(git('show',`${rev}:site/${f}`)).digest('base64');
+const base=process.env.EMBED_BASE||`https://cdn.jsdelivr.net/gh/altegio/fully-booked@${rev}/site/`;
+const files=['three.min.js','game.js','view.js'];
+const block=`<style>
+#fbk{position:relative;width:100%;height:640px;height:calc(100svh - var(--fbk-top,80px));min-height:480px;background:#3a2bff;overflow:hidden}
+#fbk iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+#fbk p{position:absolute;inset:auto 24px 50%;margin:0;color:#fff;text-align:center;font:700 18px/1.4 sans-serif}
+</style>
+<div id="fbk" data-no-translation><p>Fully Booked is loading</p></div>
+<script data-cfasync="false" data-no-defer data-no-optimize>
+/* Fully Booked, github.com/altegio/fully-booked. Built by tools/embed.mjs: files are pinned by commit and hash,
+   the game runs in a sandboxed frame and cannot reach this site's cookies, storage or code. */
+(()=>{
+  const base='${base}';
+  const sri={'index.html':'${sri('index.html')}',
+${files.map(f=>`    '${f}':'${sri(f)}'`).join(',\n')}};
+  const box=document.getElementById('fbk');
+  const fit=()=>box.style.setProperty('--fbk-top',Math.max(0,Math.min(200,Math.round(box.getBoundingClientRect().top+scrollY)))+'px');
+  fit();addEventListener('load',fit);addEventListener('resize',fit);
+  fetch(base+'index.html',{integrity:sri['index.html'],credentials:'omit'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(page=>{
+    const csp="default-src 'none'; script-src "+base+"; style-src 'unsafe-inline'; font-src "+base+"; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'";
+    const f=document.createElement('iframe');
+    f.title='Fully Booked, a New Year game by Altegio';
+    f.allow='autoplay; clipboard-write; web-share; fullscreen';
+    f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads');
+    f.srcdoc=page.replace('<meta charset="utf-8">',m=>m+'<meta http-equiv="Content-Security-Policy" content="'+csp+'">')
+      .replace(/url\\(fonts\\//g,()=>'url('+base+'fonts/')
+      .replace(/src="([\\w.]+\\.js)"/g,(m,n)=>'src="'+base+n+'" integrity="'+sri[n]+'" crossorigin="anonymous"');
+    box.replaceChildren(f);fit();
+  }).catch(()=>{box.firstElementChild.textContent='The game could not load. Please refresh the page.'});
+})();
+</script>`;
+mkdirSync(at('dist'),{recursive:true});wr(at('dist/embed.html'),block);
+console.log(rev,Buffer.byteLength(block),'bytes, dist/embed.html');
