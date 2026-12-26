@@ -114,6 +114,11 @@ h2{font-size:clamp(32px,6vw,44px);line-height:1;color:var(--pink)}
 .end ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}.end li{background:#eceaff;border-radius:16px;padding:10px 4px;font-size:15px;line-height:1.2}.end li b{display:block;font-size:24px}
 .miss{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.miss p{grid-column:1/-1;font-weight:700}.miss span{display:grid;justify-items:center;gap:3px;font-size:14px;line-height:1.15}.miss i{width:42px;height:42px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center}.miss svg{width:23px;height:23px}.miss b{font-size:22px}
 .tip{background:var(--lime);border-radius:16px;padding:12px 16px;text-wrap:pretty}
+.end{display:flex;flex-direction:column;align-items:center;max-height:calc(100vh - 76px);max-height:calc(100svh - 76px)}.end .body{display:grid;gap:11px;justify-items:center;width:100%;min-height:0;overflow:hidden auto;overscroll-behavior:contain}.end .row,.end .three{flex:none}.miss em{font-style:normal}
+[data-s=end] #bar{display:none}
+@media(max-height:740px){.end{padding:18px 18px 20px;gap:10px;margin-top:30px;max-height:calc(100vh - 56px);max-height:calc(100svh - 56px)}#sheet{padding:12px}.end .body{gap:7px}.end .three{margin-top:-46px}.three i{width:58px}.three i:nth-child(2){width:70px;margin:-8px -3px 0}.end h2{font-size:27px}.sum{font-size:44px}.best{font-size:15px}.end li{padding:7px 3px;font-size:13px}.end li b{font-size:19px}.miss{gap:5px 8px}.miss p{font-size:15px}.miss span{grid-auto-flow:column;gap:6px;align-items:center;justify-content:center}.miss em{display:none}.miss i{width:32px;height:32px}.miss svg{width:18px;height:18px}.miss b{font-size:20px}.tip{padding:8px 12px;font-size:15px}
+.end .row{gap:8px 8px}.end .big{font-size:21px;padding:14px 22px}.end .alt{padding:13px 13px;font-size:16px}}
+@media(max-height:600px){.best,.miss p{display:none}}
 </style>
 <div id="menu">
 <p id="brand"><span>New Year game</span></p>

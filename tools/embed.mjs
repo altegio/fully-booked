@@ -11,10 +11,11 @@ const sri=f=>'sha384-'+createHash('sha384').update(git('show',`${rev}:site/${f}`
 const base=process.env.EMBED_BASE||`https://cdn.jsdelivr.net/gh/altegio/fully-booked@${rev}/site/`;
 const files=['three.min.js','game.js','view.js'];
 const block=`<style>
-#fbk{position:relative;width:100%;height:640px;height:calc(100svh - var(--fbk-top,80px));min-height:480px;background:#3a2bff;overflow:hidden}
+#fbk{position:relative;width:100%;height:640px;height:calc(100svh - var(--fbk-top,80px));min-height:min(480px,100svh);background:#3a2bff;overflow:hidden;scroll-margin:0}
 #fbk iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 #fbk p{position:absolute;inset:auto 24px 50%;margin:0;color:#fff;text-align:center;font:700 18px/1.4 sans-serif}
 html.fbk-on header .elementor-element-66b61223{display:none!important}
+@media(max-height:500px){#fbk{height:100svh}html.fbk-on header,html.fbk-on header header{position:static!important}}
 </style>
 <div id="fbk" data-no-translation><p>Fully Booked is loading</p></div>
 <script data-cfasync="false" data-no-defer data-no-optimize>
@@ -35,6 +36,21 @@ ${files.map(f=>`    '${f}':'${sri(f)}'`).join(',\n')}};
   };
   new IntersectionObserver(e=>{on=e[e.length-1].intersectionRatio>.4;aside()},{threshold:[0,.4,.41]}).observe(box);
   fit();addEventListener('resize',fit);addEventListener('load',()=>{fit();aside();setTimeout(aside,2000)});
+  /* the frame may ask for two things only: to share this page and to save its picture */
+  let game;
+  const give=async x=>{try{await navigator.share(x);return'shared'}catch(e){return e.name==='AbortError'?'closed':'failed'}};
+  addEventListener('message',async e=>{
+    const d=e.data;if(!game||e.source!==game.contentWindow||!d)return;
+    const say=how=>game.contentWindow.postMessage({fbk:d.id,how},'*');
+    if(d.fbk==='play'&&innerHeight<500)box.scrollIntoView();
+    if(d.fbk==='share'){const x={url:'https://alteg.io/fullybooked/'};if(d.text)x.text=String(d.text).slice(0,300);say(await give(x))}
+    if(d.fbk==='save'&&d.picture instanceof Blob&&d.picture.type==='image/png'){
+      const file=new File([d.picture],'fully-booked.png',{type:'image/png'});let how='failed';
+      if(d.touch&&navigator.canShare&&navigator.canShare({files:[file]}))how=await give({files:[file]});
+      if(how==='failed'){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);how='saved'}
+      say(how);
+    }
+  });
   fetch(base+'index.html',{integrity:sri['index.html'],credentials:'omit'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(page=>{
     const csp="default-src 'none'; script-src "+base+"; style-src 'unsafe-inline'; font-src "+base+"; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'";
     const f=document.createElement('iframe');
@@ -44,7 +60,7 @@ ${files.map(f=>`    '${f}':'${sri(f)}'`).join(',\n')}};
     f.srcdoc=page.replace('<meta charset="utf-8">',m=>m+'<meta http-equiv="Content-Security-Policy" content="'+csp+'">')
       .replace(/url\\(fonts\\//g,()=>'url('+base+'fonts/')
       .replace(/src="([\\w.]+\\.js)"/g,(m,n)=>'src="'+base+n+'" integrity="'+sri[n]+'" crossorigin="anonymous"');
-    box.replaceChildren(f);fit();
+    box.replaceChildren(f);game=f;fit();
   }).catch(()=>{box.firstElementChild.textContent='The game could not load. Please refresh the page.'});
 })();
 </script>`;
