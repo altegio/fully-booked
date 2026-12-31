@@ -16,10 +16,6 @@ const block=`<style>
 #fbk p{position:absolute;inset:auto 24px 50%;margin:0;color:#fff;text-align:center;font:700 18px/1.4 sans-serif}
 html.fbk-on header .elementor-element-66b61223{display:none!important}
 @media(max-height:500px){#fbk{height:100svh}html.fbk-on header,html.fbk-on header header{position:static!important}}
-html.fbk-solo{overscroll-behavior:none}
-html.fbk-solo footer{display:none!important}
-html.fbk-solo #fbk{min-height:0;height:calc(100dvh - var(--fbk-top,64px))}
-@media(max-height:500px){html.fbk-solo header{display:none!important}}
 </style>
 <div id="fbk" data-no-translation><p>Fully Booked is loading</p></div>
 <script data-cfasync="false" data-no-defer data-no-optimize>
@@ -31,12 +27,6 @@ html.fbk-solo #fbk{min-height:0;height:calc(100dvh - var(--fbk-top,64px))}
 ${files.map(f=>`    '${f}':'${sri(f)}'`).join(',\n')}};
   const box=document.getElementById('fbk');
   const fit=()=>box.style.setProperty('--fbk-top',Math.max(0,Math.min(200,Math.round(box.getBoundingClientRect().top+scrollY)))+'px');
-  /* on a touch screen the page is the header and the game and nothing else: with nothing to scroll,
-     the game cannot slide under the header and the browser's bars cannot open a gap below it */
-  if(matchMedia('(pointer:coarse)').matches){
-    const root=document.documentElement;root.classList.add('fbk-solo');
-    addEventListener('scroll',()=>{if(scrollY&&root.scrollHeight<=innerHeight+1)scrollTo(0,0)},{passive:true});
-  }
   /* ?fbkdebug in the address shows this page's own layout numbers, to read a phone's real sizes off a screenshot */
   if(/[?&]fbkdebug\\b/.test(location.search)){
     const t=document.createElement('pre'),root=document.documentElement;let top=0,n=0;
