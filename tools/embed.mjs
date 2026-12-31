@@ -37,6 +37,27 @@ ${files.map(f=>`    '${f}':'${sri(f)}'`).join(',\n')}};
     const root=document.documentElement;root.classList.add('fbk-solo');
     addEventListener('scroll',()=>{if(scrollY&&root.scrollHeight<=innerHeight+1)scrollTo(0,0)},{passive:true});
   }
+  /* ?fbkdebug in the address shows this page's own layout numbers, to read a phone's real sizes off a screenshot */
+  if(/[?&]fbkdebug\\b/.test(location.search)){
+    const t=document.createElement('pre'),root=document.documentElement;let top=0,n=0;
+    t.style.cssText='position:fixed;left:4px;top:42%;z-index:2147483647;margin:0;padding:4px 6px;background:#000c;color:#0f0;font:10px/1.3 monospace;pointer-events:none';
+    const unit=u=>{const d=document.createElement('div');d.style.cssText='position:fixed;top:0;width:0;height:100'+u;root.append(d);const h=d.offsetHeight;d.remove();return h};
+    addEventListener('scroll',()=>{n++;top=Math.max(top,scrollY)},{passive:true});
+    const r1=x=>Math.round(x*10)/10;
+    setInterval(()=>{
+      if(!t.isConnected&&document.body)document.body.append(t);
+      const r=box.getBoundingClientRect(),h=document.querySelector('header header')||document.querySelector('header'),hr=h.getBoundingClientRect(),v=window.visualViewport,f=document.querySelector('footer');
+      t.textContent=[(navigator.userAgent.match(/OS [\\d_]+|Version\\/[\\d.]+|Android [\\d.]+|CriOS\\/\\d+/g)||[]).join(' '),
+        'inner '+innerWidth+'x'+innerHeight+' client '+root.clientHeight,
+        'vv '+(v?r1(v.height)+' top '+r1(v.offsetTop)+' x'+r1(v.scale):'-'),
+        'svh '+unit('svh')+' dvh '+unit('dvh')+' lvh '+unit('lvh'),
+        'doc '+root.scrollHeight+' y '+r1(scrollY)+' max '+r1(top)+' n '+n,
+        'box '+r1(r.top)+'..'+r1(r.bottom)+' top='+box.style.getPropertyValue('--fbk-top'),
+        'hdr '+r1(hr.top)+'..'+r1(hr.bottom)+' '+getComputedStyle(h).position+' '+getComputedStyle(h).display,
+        'foot '+(f?getComputedStyle(f).display:'-')+' coarse '+matchMedia('(pointer:coarse)').matches,
+        root.className.split(' ').filter(c=>c.startsWith('fbk')).join(' ')].join('\\n');
+    },400);
+  }
   /* the site's floating buttons step aside while the game fills the screen and come back below it */
   let on=false;
   const aside=()=>{
